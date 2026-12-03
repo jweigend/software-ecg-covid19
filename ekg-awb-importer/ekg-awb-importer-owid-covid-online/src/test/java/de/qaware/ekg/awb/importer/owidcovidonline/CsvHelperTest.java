@@ -19,12 +19,22 @@ class CsvHelperTest {
     private static final String SAMPLE_FILE = "testdata/sample.csv";
     private static final String UNKNOWN_DATE_FORMAT_FILE = "testdata/unknownDateFormat.csv";
     private static final String SECOND_DATE_FORMAT_FILE = "testdata/secondDateFormat.csv";
+    private static final String CATALOG_FILE = "testdata/catalogFormat.csv";
+    private static final String NO_COUNTRY_FILE = "testdata/validateFile_noCountry.csv";
 
     @Test
     void validateCsvHeaders() throws Exception {
         assertThat(CsvHelper.validateCsvHeaders(new File(ClassLoader.getSystemResource(EMPTY_ROWS_FILE).toURI()), EXPECTED_HEADERS)).isTrue();
         assertThat(CsvHelper.validateCsvHeaders(new File(ClassLoader.getSystemResource(MISSING_HEADER_FILE).toURI()), EXPECTED_HEADERS)).isFalse();
         assertThat(CsvHelper.validateCsvHeaders(new File(ClassLoader.getSystemResource(CORRECT_FILE).toURI()), EXPECTED_HEADERS)).isTrue();
+    }
+
+    @Test
+    void validateCsvHeaders_owidFormats() throws Exception {
+        // files until 2024 name the country 'location', the OWID data catalog names it 'country'
+        assertThat(CsvHelper.validateCsvHeaders(new File(ClassLoader.getSystemResource(CORRECT_FILE).toURI()).getPath())).isTrue();
+        assertThat(CsvHelper.validateCsvHeaders(new File(ClassLoader.getSystemResource(CATALOG_FILE).toURI()).getPath())).isTrue();
+        assertThat(CsvHelper.validateCsvHeaders(new File(ClassLoader.getSystemResource(NO_COUNTRY_FILE).toURI()).getPath())).isFalse();
     }
 
     @Test

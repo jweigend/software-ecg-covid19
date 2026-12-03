@@ -1,0 +1,4 @@
+country,date,total_cases,new_cases,new_deaths,positive_rate,code,continent,population
+Germany,2022-01-01,7180000,10000,50,0.2,DEU,Europe,83000000
+Germany,2022-01-02,7190000,10000,40,,DEU,Europe,83000000
+World,2022-01-01,288000000,1000000,5000,,OWID_WRL,,8000000000
