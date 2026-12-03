@@ -18,7 +18,7 @@
         <javafxVersion>11</javafxVersion>
         <javaVersion>11</javaVersion>
 
-        <ekgAwbVersion>6.2.3-COVID-EDITION-SNAPSHOT</ekgAwbVersion>
+        <ekgAwbVersion>6.2.3-COVID-EDITION</ekgAwbVersion>
         <ekgSdkVersion>1.0.1-COVID-EDITION-SNAPSHOT</ekgSdkVersion>
         <stagediverFx.version>1.1.2</stagediverFx.version>
         <javafx.version>11</javafx.version>
