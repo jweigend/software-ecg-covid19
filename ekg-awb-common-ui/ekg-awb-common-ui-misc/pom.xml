@@ -5,7 +5,7 @@
     <parent>
         <groupId>de.qaware.ekg.awb</groupId>
         <artifactId>ekg-awb-common-ui</artifactId>
-        <version>6.2.3-COVID-EDITION-SNAPSHOT</version>
+        <version>6.2.3-COVID-EDITION</version>
     </parent>
 
     <artifactId>ekg-awb-common-ui-misc</artifactId>

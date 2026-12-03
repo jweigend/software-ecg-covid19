@@ -13,6 +13,26 @@ What is the Software-ECG?
 
 Source: http://covid19.weigend.de
 
+## Download
+
+Ready-to-run builds for Linux, Windows and macOS are on the
+[releases page](https://github.com/jweigend/software-ecg-covid19/releases). Each zip bundles its
+own JDK, so no Java installation is needed. Unzip and start:
+
+* **Linux:** `./start-software-ekg.sh`
+* **Windows:** `start-software-ekg.bat`
+* **macOS:** `Software-EKG.app` (Intel build; runs on Apple silicon through Rosetta 2).
+  On first launch, right-click and select "Open" to bypass Gatekeeper.
+
+## Data
+
+At startup the application downloads and imports the COVID-19 data of
+[Our World in Data](https://ourworldindata.org/coronavirus): the daily case and death counts of
+Johns Hopkins University, 1 January 2020 to 7 March 2023 (`owid-covid-data-old.csv`, about 73 MB,
+more than 8 million values). On 8 March 2023 OWID replaced the whole time series with the weekly
+WHO counts. Those weekly data, up to today, can be imported manually with *Data > Import CSV File*
+from https://catalog.ourworldindata.org/garden/covid/latest/compact/compact.csv.
+
 ## Prerequisites
 
 * **Java 17+** (JDK, not just JRE)
@@ -23,8 +43,8 @@ Source: http://covid19.weigend.de
 Clone the repository and build with Maven:
 
 ```bash
-git clone https://github.com/weigend/Software-ECG-COVID-19-Edition.git
-cd Software-ECG-COVID-19-Edition
+git clone https://github.com/jweigend/software-ecg-covid19.git
+cd software-ecg-covid19
 mvn install -f install.xml
 mvn clean install
 ```
@@ -37,7 +57,7 @@ After building, you can start the application directly from the build output.
 
 ```bash
 cd ekg-awb-application/awb-application-linux/target/
-unzip -q Software-EKG_AWB_6.2.3-COVID-EDITION-SNAPSHOT_linux64.zip
+unzip -q Software-EKG_AWB_6.2.3-COVID-EDITION_linux64.zip
 ./start-software-ekg.sh
 ```
 
@@ -45,7 +65,7 @@ unzip -q Software-EKG_AWB_6.2.3-COVID-EDITION-SNAPSHOT_linux64.zip
 
 ```bash
 cd ekg-awb-application/awb-application-osx/target/
-unzip -q Software-EKG_AWB_6.2.3-COVID-EDITION-SNAPSHOT_mac64.zip
+unzip -q Software-EKG_AWB_6.2.3-COVID-EDITION_mac64.zip
 Software-EKG.app/Contents/MacOS/start-software-ekg
 ```
 
@@ -57,7 +77,7 @@ Or double-click `Software-EKG.app` in Finder after unzipping.
 
 ```cmd
 cd ekg-awb-application\awb-application-win\target
-:: Unzip Software-EKG_AWB_6.2.3-COVID-EDITION-SNAPSHOT_win64.zip
+:: Unzip Software-EKG_AWB_6.2.3-COVID-EDITION_win64.zip
 start-software-ekg.bat
 ```
 

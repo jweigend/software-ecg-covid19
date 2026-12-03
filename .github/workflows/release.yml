@@ -1,0 +1,76 @@
+name: Release
+
+# Builds the application on Linux, Windows and macOS and attaches the three zip files to a
+# draft release for the pushed tag. Each zip bundles the JDK of the runner it was built on
+# (see the zip-distribution.xml of each platform module), so every platform needs its own runner.
+# macOS is built on an Intel runner: JavaFX 11 has no native libraries for Apple silicon;
+# the x64 build runs there through Rosetta 2.
+# Review the draft, then publish it on GitHub.
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            module: awb-application-linux
+          - os: windows-latest
+            module: awb-application-win
+          - os: macos-15-intel
+            module: awb-application-osx
+    runs-on: ${{ matrix.os }}
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Install local SDK libraries
+      run: mvn -B install -f install.xml -q
+
+    # The tests run in the Java CI workflow on every push and pull request.
+    - name: Build distribution
+      run: mvn -B install -DskipTests --file pom.xml
+
+    - name: Upload zip
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.module }}
+        path: ekg-awb-application/${{ matrix.module }}/target/Software-EKG_AWB_*.zip
+        if-no-files-found: error
+        compression-level: 0
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+    - name: Download zips
+      uses: actions/download-artifact@v4
+      with:
+        path: dist
+        merge-multiple: true
+
+    - name: Create draft release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ls -l dist
+        gh release create "$GITHUB_REF_NAME" dist/*.zip --repo "$GITHUB_REPOSITORY" --draft \
+          --title "Software ECG COVID-19 Edition ${GITHUB_REF_NAME#v}" \
+          --notes "Draft created by the release workflow. Release notes follow before publishing."

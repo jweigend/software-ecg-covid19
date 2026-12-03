@@ -12,13 +12,13 @@ mvn clean install
 ```
 
 The distribution will be created at:
-`target/Software-EKG_AWB_6.2.3-COVID-EDITION-SNAPSHOT_mac64.zip`
+`target/Software-EKG_AWB_6.2.3-COVID-EDITION_mac64.zip`
 
 ## Start
 
 ```bash
 cd target/
-unzip -q Software-EKG_AWB_6.2.3-COVID-EDITION-SNAPSHOT_mac64.zip
+unzip -q Software-EKG_AWB_6.2.3-COVID-EDITION_mac64.zip
 Software-EKG.app/Contents/MacOS/start-software-ekg
 ```
 

@@ -5,7 +5,7 @@
     <parent>
         <artifactId>ekg-awb-covid-edition</artifactId>
         <groupId>de.qaware.ekg.awb</groupId>
-        <version>6.2.3-COVID-EDITION-SNAPSHOT</version>
+        <version>6.2.3-COVID-EDITION</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
