@@ -49,8 +49,12 @@ public class DownloadAndImportTask extends Task<Void> {
     //Fallback data are stored in the data directory (compressed)
     private static final String COVID_CSV_FALLBACK_FILENAME = "data/covid-fallback-data.csv.gz";
 
-    // The download link of the OWID COVID data (GitHub raw URL)
-    private static final String DOWNLOAD_URL = "https://raw.githubusercontent.com/owid/covid-19-data/master/public/data/owid-covid-data.csv";
+    // The download link of the OWID COVID data: the daily case and death counts of Johns Hopkins University,
+    // 1 January 2020 to 7 March 2023. On 8 March 2023 OWID replaced the entire time series with the weekly
+    // WHO counts (weekly sum on one day, 0 on the other six days, see owid/covid-19-data#2784) and kept the
+    // daily JHU data in this file. The weekly WHO data up to today can be imported manually (Data > Import CSV File):
+    // https://catalog.ourworldindata.org/garden/covid/latest/compact/compact.csv
+    private static final String DOWNLOAD_URL = "https://raw.githubusercontent.com/owid/covid-19-data/master/public/data/owid-covid-data-old.csv";
 
     // Date formatter to set the date of the project
     private static final DateTimeFormatter DATE_FORMATTER =
@@ -133,7 +137,7 @@ public class DownloadAndImportTask extends Task<Void> {
     private void importData(String file, LocalDate date) {
         eventBus.publish(new ImportProgressEvent(this, String.format("Importing OWID data from '%s'", file)));
 
-        if (!CsvHelper.validateCsvHeaders(new File(file), CsvHelper.EXPECTED_HEADERS)) {
+        if (!CsvHelper.validateCsvHeaders(new File(file), CsvHelper.EXPECTED_HEADERS, CsvHelper.COUNTRY_HEADERS)) {
             eventBus.publish(new ImportErrorEvent(this, "Aborted importing, because of invalid csv. Maybe the format of the CSV has changed!"));
             return;
         }

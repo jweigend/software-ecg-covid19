@@ -35,10 +35,12 @@ public final class OwidCovidOnlineMetricParser {
         DATE_FORMAT.setTimeZone(TimeZone.getTimeZone("UTC"));
     }
 
-    private static final int NUMBER_OF_COLUMNS = 4;
-    private static final int CONTINENT_COLUMN = 1;
-    private static final int COUNTRY_COLUMN = 2;
-    private static final int DATE_COLUMN = 3;
+    // Columns are found by name. 'location' and 'iso_code' are the names in the files until 2024,
+    // 'country' and 'code' the names in the OWID data catalog (compact.csv).
+    private static final List<String> DATE_COLUMNS = List.of("date");
+    private static final List<String> CONTINENT_COLUMNS = List.of("continent");
+    private static final List<String> COUNTRY_COLUMNS = List.of("location", "country");
+    private static final Set<String> ID_COLUMNS = Set.of("date", "continent", "location", "country", "iso_code", "code");
 
     private OwidCovidOnlineMetricParser() {
         // Hide ctor. This is a static class.
@@ -108,26 +110,32 @@ public final class OwidCovidOnlineMetricParser {
         Map<String, Map<String, RawSeriesData>> seriesDataMap = new HashMap<>();
 
         int lineCounter = 0;
-        int columnCount = columnNames.length;
+        int dateColumn = indexOf(columnNames, DATE_COLUMNS);
+        int continentColumn = indexOf(columnNames, CONTINENT_COLUMNS);
+        int countryColumn = indexOf(columnNames, COUNTRY_COLUMNS);
+        if (dateColumn < 0 || continentColumn < 0 || countryColumn < 0) {
+            throw new ParseException("Missing one of the columns date, continent, location/country in the header!", 0);
+        }
+        int[] metricColumns = metricColumns(columnNames);
 
         CsvRow row;
         while ((row = csvParser.nextRow()) != null) {
 
-            long timestamp = DATE_FORMAT.parse(row.getField(DATE_COLUMN)).getTime();
-            String continent = row.getField(CONTINENT_COLUMN);
-            String country = row.getField(COUNTRY_COLUMN);
+            long timestamp = DATE_FORMAT.parse(row.getField(dateColumn)).getTime();
+            String continent = row.getField(continentColumn);
+            String country = row.getField(countryColumn);
 
             if (continent.isBlank() && ("world".equalsIgnoreCase(country) || "international".equalsIgnoreCase(country))) {
                 continent = "Non-Continent";
             }
 
             if (!seriesDataMap.containsKey(country)) {
-                Map<String, RawSeriesData> seriesData = initializeSeriesData(columnNames, continent, country);
+                Map<String, RawSeriesData> seriesData = initializeSeriesData(columnNames, metricColumns, continent, country);
                 seriesDataMap.put(country, seriesData);
                 resultList.addAll(seriesData.values());
             }
 
-            for (int columnIdx = NUMBER_OF_COLUMNS; columnIdx < columnCount; columnIdx++) {
+            for (int columnIdx : metricColumns) {
                 String metricName = columnNames[columnIdx];
 
                 if (metricName.contains("_cases")) {
@@ -154,26 +162,57 @@ public final class OwidCovidOnlineMetricParser {
     }
 
     /**
+     * Index of the first column whose name is one of the given names.
+     *
+     * @param columnNames the header of the CSV file
+     * @param names       accepted names of the column
+     * @return the column index or -1 if there is no such column
+     */
+    private static int indexOf(String[] columnNames, List<String> names) {
+        for (int i = 0; i < columnNames.length; i++) {
+            if (names.contains(columnNames[i])) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The indexes of all metric columns: every column that does not identify the country or the date.
+     * The OWID files place these columns differently (until 2024: iso_code, continent, location, date first;
+     * data catalog: country, date first and code, continent among the metrics), so they are found by name.
+     *
+     * @param columnNames the header of the CSV file
+     * @return the indexes of the metric columns in file order
+     */
+    private static int[] metricColumns(String[] columnNames) {
+        List<Integer> result = new ArrayList<>();
+        for (int i = 0; i < columnNames.length; i++) {
+            if (!ID_COLUMNS.contains(columnNames[i])) {
+                result.add(i);
+            }
+        }
+        return result.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /**
      * Creates and initialize an map of RawSeriesData.
      * For each metric/column name that contains numeric values a RawSeriesData instance will created.
      * <p>
      * The returned map use the column-name as
      *
-     * @param metricNames an array of metric names the RawSeriesData array should created for
-     * @param continent   the name of the continent the country belongs to in english language
-     * @param country     the name of the country in english language
+     * @param metricNames   the header of the CSV file
+     * @param metricColumns the indexes of the metric columns a RawSeriesData should be created for
+     * @param continent     the name of the continent the country belongs to in english language
+     * @param country       the name of the country in english language
      * @return and initialized map of RawSeriesData
      */
-    private static Map<String, RawSeriesData> initializeSeriesData(String[] metricNames, String continent, String country) {
+    private static Map<String, RawSeriesData> initializeSeriesData(String[] metricNames, int[] metricColumns, String continent, String country) {
 
         Map<String, RawSeriesData> seriesDataMap = new HashMap<>();
 
-        for (int i = 1; i < metricNames.length; i++) {
+        for (int i : metricColumns) {
             String columnName = metricNames[i];
-            if ("date".equals(columnName) || "iso_code".equals(columnName)
-                    || "continent".equals(columnName) || "location".equals(columnName)) {
-                continue;
-            }
 
             RawSeriesData seriesData = new RawSeriesData(metricNames[i]);
             seriesData.addLabel(FilterDimension.MEASUREMENT, "-");

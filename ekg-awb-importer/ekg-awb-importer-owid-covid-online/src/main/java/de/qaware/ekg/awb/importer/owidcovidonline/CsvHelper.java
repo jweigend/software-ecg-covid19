@@ -33,7 +33,13 @@ public final class CsvHelper {
     /**
      * Expected headers for OWID COVID-19 data files.
      */
-    public static final List<String> EXPECTED_HEADERS = List.of("iso_code", "continent", "location", "date");
+    public static final List<String> EXPECTED_HEADERS = List.of("continent", "date");
+
+    /**
+     * One of these headers names the country: 'location' in the files until 2024,
+     * 'country' in the OWID data catalog (compact.csv).
+     */
+    public static final List<String> COUNTRY_HEADERS = List.of("location", "country");
 
     private CsvHelper() {
         // Hide Ctor. Class has only static methods.
@@ -85,6 +91,19 @@ public final class CsvHelper {
      * @return <code>True</code> if the file is valid, otherwise <code>false</code>.
      */
     public static boolean validateCsvHeaders(File file, List<String> expectedHeaders) {
+        return validateCsvHeaders(file, expectedHeaders, List.of());
+    }
+
+    /**
+     * Validating the given csv, that it contains all expected headers and, if alternatives are given, one of them.
+     * Supports both regular CSV files and GZip-compressed CSV files (.csv.gz).
+     *
+     * @param file            The csv file to check.
+     * @param expectedHeaders A list of headers that must all be present.
+     * @param anyOfHeaders    Alternative names of one more header, one of them must be present; empty if there is none.
+     * @return <code>True</code> if the file is valid, otherwise <code>false</code>.
+     */
+    public static boolean validateCsvHeaders(File file, List<String> expectedHeaders, List<String> anyOfHeaders) {
         try {
             CsvReader csvReader = new CsvReader();
             csvReader.setFieldSeparator(',');
@@ -107,8 +126,10 @@ public final class CsvHelper {
                 
                 // read the header row
                 csvParser.nextRow();
-                if (csvParser.getHeader() == null || !csvParser.getHeader().containsAll(expectedHeaders)) {
-                    LOGGER.error("The expected headers have changed. We expected {}, but the following headers are available {}", expectedHeaders, csvParser.getHeader());
+                if (csvParser.getHeader() == null || !csvParser.getHeader().containsAll(expectedHeaders)
+                        || (!anyOfHeaders.isEmpty() && anyOfHeaders.stream().noneMatch(csvParser.getHeader()::contains))) {
+                    LOGGER.error("The expected headers have changed. We expected {} and one of {}, but the following headers are available {}",
+                            expectedHeaders, anyOfHeaders, csvParser.getHeader());
                     return false;
                 }
                 return true;
@@ -129,6 +150,6 @@ public final class CsvHelper {
      * @return <code>True</code> if the file is valid, otherwise <code>false</code>.
      */
     public static boolean validateCsvHeaders(String filePath) {
-        return validateCsvHeaders(new File(filePath), EXPECTED_HEADERS);
+        return validateCsvHeaders(new File(filePath), EXPECTED_HEADERS, COUNTRY_HEADERS);
     }
 }
