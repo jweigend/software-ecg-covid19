@@ -40,12 +40,36 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
+    # The zip bundles ${java.home}. On the Linux runner the JDK links to files outside it (lib/security/cacerts
+    # -> /etc/ssl/certs/...), which do not exist on the user's machine: without root certificates every HTTPS
+    # download fails. Build with a copy of the JDK in which every link is replaced by the file it points to.
+    - name: Copy the JDK without symlinks
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        cp -RL "$JAVA_HOME" "$RUNNER_TEMP/jdk"
+        echo "JAVA_HOME=$RUNNER_TEMP/jdk" >> "$GITHUB_ENV"
+        echo "$RUNNER_TEMP/jdk/bin" >> "$GITHUB_PATH"
+
     - name: Install local SDK libraries
       run: mvn -B install -f install.xml -q
 
     # The tests run in the Java CI workflow on every push and pull request.
     - name: Build distribution
       run: mvn -B install -DskipTests --file pom.xml
+
+    - name: Check the bundled JDK
+      shell: bash
+      run: |
+        ${{ runner.os == 'Windows' && 'python' || 'python3' }} - ekg-awb-application/${{ matrix.module }}/target/Software-EKG_AWB_*.zip <<'PY'
+        import sys, zipfile
+        z = zipfile.ZipFile(sys.argv[1])
+        links = [i.filename for i in z.infolist() if (i.external_attr >> 16) & 0o170000 == 0o120000]
+        cacerts = [i for i in z.infolist() if i.filename.endswith("jdk/lib/security/cacerts")]
+        print(sys.argv[1], "symlinks:", len(links), "cacerts:", [(i.filename, i.file_size) for i in cacerts])
+        if links or len(cacerts) != 1 or cacerts[0].file_size < 50000:
+            sys.exit("the bundled JDK is not self-contained: " + ", ".join(links[:5]))
+        PY
 
     - name: Upload zip
       uses: actions/upload-artifact@v4
